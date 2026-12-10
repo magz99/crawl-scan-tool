@@ -1,3 +1,4 @@
 #!/bin/bash
-cd $1/app-crawler/crawler/spiders
-scrapy crawl myspider -a filename=$2 -a url=$3
+# Usage: crawler-runner.sh <project path> <file prefix> <url to crawl>
+cd "$1/app-crawler/crawler/spiders" || exit 1
+scrapy crawl myspider -a filename="$2" -a url="$3"

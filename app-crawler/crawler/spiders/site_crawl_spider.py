@@ -1,10 +1,11 @@
 from datetime import datetime
 import sys
 import os
+from urllib.parse import urlparse
 import scrapy
 from scrapy.spiders import CrawlSpider, Rule
 from scrapy.linkextractors import LinkExtractor
-from main import on_after_complete
+from main import on_after_complete, CRAWLS_PATH
 
 
 # How to run
@@ -15,17 +16,16 @@ class MySpider(CrawlSpider):
     name = 'myspider'
 
     def get_domain(self, url):
-        domain_string = url.replace(
-            'https://', '').replace('http://', '').replace('www.', '')
-        return domain_string
+        # Hostname only: no scheme, port, path or leading "www."
+        hostname = urlparse(url).hostname or ''
+        return hostname[4:] if hostname.startswith('www.') else hostname
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.time_stamp = datetime.utcnow().isoformat().replace(':', '-')
         self.folder_name = self.filename
         self.file_name = self.filename
-        self.base_path = '/home/magz/workspace/crawls/'
-        self.folder_path = self.base_path + self.folder_name
+        self.folder_path = os.path.join(CRAWLS_PATH, self.folder_name)
         self.start_urls = [self.url]
 
         # Check and create folder where the crawl file will be written
@@ -46,6 +46,10 @@ class MySpider(CrawlSpider):
         if(MySpider.allowed_domain in url):
             with open(self.folder_path + '/' + filename, 'a') as f:
                 f.write(url + '\n')
+
+    # CrawlSpider doesn't pass the start url to rule callbacks, so record it too
+    def parse_start_url(self, response, **kwargs):
+        return self.parse_item(response)
 
     # After crawling completes
     def closed(self, reason):

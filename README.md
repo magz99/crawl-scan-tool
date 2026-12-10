@@ -1,5 +1,20 @@
 # crawl-scan-tool
 
+## Setup
+
+```bash
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+(cd app-scanner && npm install)
+```
+
+Optional environment variables:
+
+- `CRAWLS_DIR`: where crawl url lists are written (default: `./crawls`)
+- `SCANNER_HEADLESS=true`: run the scanner without opening a visible Chrome window
+
+Scan results are written to `app-scanner/scans/<file prefix>/<timestamp>/`. The S3 upload step runs only if `app-scanner/scripts/aws-s3.sh` exists (it is gitignored); otherwise it is skipped.
+
 ## Running the Crawling and Scanning workflow
 
 - run: `python3 app-crawler/main.py -fp <your file prefix> -url <url to crawl>`
