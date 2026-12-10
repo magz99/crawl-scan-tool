@@ -1,8 +1,12 @@
 import argparse
+import os
 import subprocess
 
-global PROJECT_PATH
-PROJECT_PATH = "/home/magz/workspace/crawl-scan-tool"
+# Repo root, worked out from this file's location (app-crawler/main.py)
+PROJECT_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Where crawl url lists are written. Override with the CRAWLS_DIR env var.
+CRAWLS_PATH = os.environ.get("CRAWLS_DIR", os.path.join(PROJECT_PATH, "crawls"))
 
 def init_argparse() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -31,13 +35,12 @@ def main() -> None:
 # Executes the bash script which will run the Scrapy crawl command
 def execute_spider(fileName, urlToCrawl):
     print("executing the crawl spider on:", fileName, urlToCrawl)
-    subprocess.call([PROJECT_PATH + "/app-crawler/scripts/crawler-runner.sh", PROJECT_PATH, fileName, urlToCrawl])
+    subprocess.call([os.path.join(PROJECT_PATH, "app-crawler", "scripts", "crawler-runner.sh"), PROJECT_PATH, fileName, urlToCrawl])
 
 def on_after_complete(crawlFilePath, filePrefix, urlToCrawl):
     print("crawl has completed")
-    # /home/magz/workspace/crawls/magz-test/magz-test_2020-08-02T01-19-56.619916.txt
-    
-    subprocess.call([PROJECT_PATH + "/app-crawler/scripts/scanner-runner.sh", crawlFilePath, filePrefix, urlToCrawl])
+    # e.g. <CRAWLS_PATH>/magz-test/magz-test_2020-08-02T01-19-56.619916.txt
+    subprocess.call([os.path.join(PROJECT_PATH, "app-crawler", "scripts", "scanner-runner.sh"), crawlFilePath, filePrefix, urlToCrawl])
 
 
 if __name__ == "__main__":

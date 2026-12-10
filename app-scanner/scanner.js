@@ -1,10 +1,15 @@
 const puppeteer = require('puppeteer');
 const axeCore = require('axe-core');
 const fs = require('fs');
+const path = require('path');
 const readline = require('readline');
 const shell = require('shelljs');
 
-const PROJECT_PATH = '/home/magz/workspace/crawl-scan-tool/app-scanner';
+// Folder this script lives in (app-scanner)
+const PROJECT_PATH = __dirname;
+// Where the crawler writes its url lists. Matches CRAWLS_DIR in app-crawler/main.py.
+const CRAWLS_PATH =
+  process.env.CRAWLS_DIR || path.resolve(PROJECT_PATH, '..', 'crawls');
 
 let siteName = '';
 let urlFile = '';
@@ -46,7 +51,8 @@ const goToPage = (page, pageUrl) => {
 };
 
 const launchPuppeteer = () => {
-  return puppeteer.launch({ headless: false });
+  // Set SCANNER_HEADLESS=true to run without opening a visible browser window
+  return puppeteer.launch({ headless: process.env.SCANNER_HEADLESS === 'true' });
 };
 
 const newBrowserPage = (browser) => {
@@ -57,12 +63,8 @@ const injectAxeLib = (page) => {
   return page.evaluateHandle(`
   // Inject axe source code
   ${axeCore.source}
-  // Run axe
-  axe.configure({
-    rules: [{
-      tags: 'wcag2a'
-    }]
-  })
+  // Run axe with all rules. (A previous axe.configure({ rules: [{ tags: 'wcag2a' }] })
+  // call was silently ignored by axe-core 3.x and is rejected as invalid by 4.x.)
   axe.run()
 `);
 };
@@ -190,6 +192,11 @@ const launchScanner = async () => {
     await cleanup(browser);
   } catch (err) {
     console.log('launchScanner error: ', err);
+    // Close the browser so the process can exit instead of hanging
+    if (browser) {
+      await browser.close();
+    }
+    process.exitCode = 1;
   }
 };
 
@@ -197,8 +204,15 @@ const launchScanner = async () => {
 // has been created.
 // Do any post-scanning stuff here.
 const onScanningCompleted = () => {
-  // execute shell script
-  const scriptCmd = `${PROJECT_PATH}/scripts/aws-s3.sh "${resultFolderPath}" "${resultFolder}" "${siteName}"`;
+  // Upload to S3 if the (gitignored) upload script is present.
+  const uploadScript = path.join(PROJECT_PATH, 'scripts', 'aws-s3.sh');
+  if (!fs.existsSync(uploadScript)) {
+    console.log(
+      `Skipping S3 upload: ${uploadScript} not found. Results are in ${resultFolderPath}${resultFolder}/`
+    );
+    return;
+  }
+  const scriptCmd = `"${uploadScript}" "${resultFolderPath}" "${resultFolder}" "${siteName}"`;
   shell.exec(scriptCmd);
 };
 
@@ -222,8 +236,11 @@ let testFeat = false;
           resultFolderPath = `${PROJECT_PATH}/scans/magz-test/`;
           resultFolder = '2020-08-02T18-30-20.460Z';
           urlCrawled = 'https://www.magzb.ca';
-          urlFile =
-            '/home/magz/workspace/crawls/magz-test/magz-test_2020-08-02T01-19-56.619916.txt';
+          urlFile = path.join(
+            CRAWLS_PATH,
+            'magz-test',
+            'magz-test_2020-08-02T01-19-56.619916.txt'
+          );
           break;
         case '-urlCrawled':
           urlCrawled = getValue();
