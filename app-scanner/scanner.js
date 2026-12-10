@@ -63,12 +63,8 @@ const injectAxeLib = (page) => {
   return page.evaluateHandle(`
   // Inject axe source code
   ${axeCore.source}
-  // Run axe
-  axe.configure({
-    rules: [{
-      tags: 'wcag2a'
-    }]
-  })
+  // Run axe with all rules. (A previous axe.configure({ rules: [{ tags: 'wcag2a' }] })
+  // call was silently ignored by axe-core 3.x and is rejected as invalid by 4.x.)
   axe.run()
 `);
 };
