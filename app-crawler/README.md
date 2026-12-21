@@ -22,4 +22,3 @@
   -- testing the performance with really large websites (we could try on the microsoft.com site?)
   -- ability to specify the `path` to where the file will be saved
   -- logging
-  -- connecting this to AWS (once the crawl is complete, upload the results to S3)

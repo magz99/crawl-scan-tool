@@ -25,6 +25,5 @@
   -- cleaning up the code a bit more
   -- testing the performance with really large websites (we can start by doing a full rangle.io scan)
   -- the results JSON actually need to be used to create a summary for the website (although this could potentially be done on the front-end)
-  -- connecting this to AWS (once the scan is complete, upload the results to S3)
   -- logging
   -- adding timestamps to each scan (a user will have the ability to view history of scans)
