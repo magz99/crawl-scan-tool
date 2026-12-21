@@ -9,7 +9,7 @@ from main import on_after_complete, CRAWLS_PATH
 
 
 # How to run
-# scrapy crawl myspider -a filename=file-to-save-urls.txt -a url=base-url-to-crawl
+# scrapy crawl myspider -a filename=file-to-save-urls.txt -a url=base-url-to-crawl [-a level=aa]
 
 
 class MySpider(CrawlSpider):
@@ -27,6 +27,8 @@ class MySpider(CrawlSpider):
         self.file_name = self.filename
         self.folder_path = os.path.join(CRAWLS_PATH, self.folder_name)
         self.start_urls = [self.url]
+        # WCAG level for the scanner; passed through untouched (default aa)
+        self.level = getattr(self, 'level', 'aa')
 
         # Check and create folder where the crawl file will be written
         if not os.path.exists(self.folder_path):
@@ -54,5 +56,5 @@ class MySpider(CrawlSpider):
     # After crawling completes
     def closed(self, reason):
         filename = ''.join([self.file_name,'_',self.time_stamp,'.txt'])
-        on_after_complete(self.folder_path + '/' + filename, self.file_name, self.url)
+        on_after_complete(self.folder_path + '/' + filename, self.file_name, self.url, self.level)
 

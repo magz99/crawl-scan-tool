@@ -9,8 +9,8 @@ const KILL_GRACE_MS = 5000;
 export class BusyError extends Error {}
 
 // Runs one crawl-and-scan at a time as a child process and tracks its jobs in
-// memory. `command` is the program and leading args; `-fp <siteName> -url <url>`
-// is appended, matching app-crawler/main.py.
+// memory. `command` is the program and leading args; `-fp <siteName> -url <url>
+// -level <level>` is appended, matching app-crawler/main.py.
 export const createJobRunner = ({
   scansDir,
   command,
@@ -43,7 +43,7 @@ export const createJobRunner = ({
     }
   };
 
-  const start = async ({ siteName, url }) => {
+  const start = async ({ siteName, url, level = 'aa' }) => {
     if (running) throw new BusyError(`A scan of ${running.job.siteName} is already running`);
 
     const job = {
@@ -51,6 +51,7 @@ export const createJobRunner = ({
       status: 'running',
       siteName,
       url,
+      level,
       startedAt: new Date().toISOString(),
     };
     jobs.set(job.jobId, job);
@@ -67,7 +68,7 @@ export const createJobRunner = ({
     }
 
     const [program, ...args] = command;
-    const child = spawn(program, [...args, '-fp', siteName, '-url', url], {
+    const child = spawn(program, [...args, '-fp', siteName, '-url', url, '-level', level], {
       env: { ...process.env, SCANNER_HEADLESS: 'true', PYTHONUNBUFFERED: '1', ...env },
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: true,

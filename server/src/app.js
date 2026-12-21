@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { isSafeName, isScanFileName, resolveInside } from './names.js';
 import { listSites, listFinishedScans, readJsonText, RESULTS_FILE } from './scans.js';
 import { BusyError } from './jobs.js';
-import { validateScanRequest } from './validate.js';
+import { validateScanRequest, DEFAULT_LEVEL } from './validate.js';
 
 const badRequest = (c, message) => c.json({ error: message }, 400);
 const notFound = (c, message) => c.json({ error: message }, 404);
@@ -91,7 +91,7 @@ export const createApp = ({ scansDir, jobs, allowedOrigins = DEFAULT_ORIGINS }) 
       const error = validateScanRequest(body);
       if (error) return badRequest(c, error);
       try {
-        const job = await jobs.start({ siteName: body.siteName, url: body.url });
+        const job = await jobs.start({ siteName: body.siteName, url: body.url, level: body.level ?? DEFAULT_LEVEL });
         return c.json(job, 202);
       } catch (err) {
         if (err instanceof BusyError) return c.json({ error: err.message }, 409);
