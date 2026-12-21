@@ -88,6 +88,25 @@ describe('POST /api/scans', () => {
     assert.equal(job.status, 'failed');
   });
 
+  const resultsOf = (job) =>
+    JSON.parse(fs.readFileSync(path.join(scansDir, job.siteName, job.scanFolder, 'results.json'), 'utf8'));
+
+  test('passes the requested level to the crawler', async () => {
+    const res = await post({ siteName: 'example.com', url: 'https://example.com/ok', level: 'aaa' });
+    const { jobId, level } = await res.json();
+    assert.equal(level, 'aaa');
+    const job = await waitForJob(jobId);
+    assert.equal(resultsOf(job).level, 'aaa');
+  });
+
+  test('defaults the level to aa', async () => {
+    const res = await post({ siteName: 'example.com', url: 'https://example.com/ok' });
+    const { jobId, level } = await res.json();
+    assert.equal(level, 'aa');
+    const job = await waitForJob(jobId);
+    assert.equal(resultsOf(job).level, 'aa');
+  });
+
   test('409s while another scan is running', async () => {
     await post({ siteName: 'example.com', url: 'https://example.com/hang' });
     const res = await post({ siteName: 'other.example', url: 'https://other.example/ok' });
@@ -119,6 +138,8 @@ describe('POST /api/scans', () => {
     ['a url that does not parse', { siteName: 'example.com', url: 'not a url' }],
     ['a localhost url', { siteName: 'example.com', url: 'http://localhost:4200' }],
     ['a bare IP url', { siteName: 'example.com', url: 'http://127.0.0.1/' }],
+    ['an unknown level', { siteName: 'example.com', url: 'https://example.com', level: 'aaaa' }],
+    ['a level that is not a string', { siteName: 'example.com', url: 'https://example.com', level: 2 }],
   ];
   for (const [name, body] of invalid) {
     test(`400s for ${name}`, async () => {

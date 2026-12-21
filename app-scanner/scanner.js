@@ -3,6 +3,7 @@ const axeCore = require('axe-core');
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
+const { LEVELS, tagsForLevel } = require('./levels');
 
 // Folder this script lives in (app-scanner)
 const PROJECT_PATH = __dirname;
@@ -10,6 +11,7 @@ const PROJECT_PATH = __dirname;
 let siteName = '';
 let urlFile = '';
 let scanLevel = 'aa'; // Defaults to aa
+let scanTags = []; // axe tags for scanLevel, set once the arguments are read
 let scanMobile = false; // TODO: Implement this feature
 let resultFolder = ''; // Default, will be a timestamp
 let resultFolderPath = ''; // absolute path to timestamped folder
@@ -31,7 +33,7 @@ const appArgumentsDesc = `
   siteName <name>  (name provided for the crawling - should match by convention)
   urlCrawled <url> (url of the site that was crawled, required for the results)
   resultFolder <path> (path to the folder where the results should be stored)
-  level [value=a|aa|aaa] (WCAG level that we are running against)
+  level [value=a|aa|aaa] (WCAG level to test up to, plus axe best practices; default aa)
   mobile           (scan the mobile version of the site)
 
 `;
@@ -55,13 +57,18 @@ const newBrowserPage = (browser) => {
   return browser.newPage();
 };
 
-const injectAxeLib = (page) => {
+// The axe tags for the chosen -level, worked out once from the installed axe-core.
+const runOnlyTags = () => {
+  const allTags = [...new Set(axeCore.getRules().flatMap((rule) => rule.tags))];
+  return tagsForLevel(scanLevel, allTags);
+};
+
+const injectAxeLib = (page, tags) => {
+  const options = { runOnly: { type: 'tag', values: tags } };
   return page.evaluateHandle(`
   // Inject axe source code
   ${axeCore.source}
-  // Run axe with all rules. (A previous axe.configure({ rules: [{ tags: 'wcag2a' }] })
-  // call was silently ignored by axe-core 3.x and is rejected as invalid by 4.x.)
-  axe.run()
+  axe.run(${JSON.stringify(options)})
 `);
 };
 
@@ -74,7 +81,7 @@ const runScanOnPage = async (urlFromFile) => {
   await goToPage(page, urlFromFile);
 
   // Inject and run axe-core
-  let handle = await injectAxeLib(page);
+  let handle = await injectAxeLib(page, scanTags);
 
   // Get the results from `axe.run()`.
   results = await handle.jsonValue();
@@ -250,7 +257,7 @@ const onScanningCompleted = () => {
   });
 
   if (
-    (scanLevel !== 'a' && scanLevel !== 'aa' && scanLevel !== 'aaa') ||
+    !LEVELS.includes(scanLevel) ||
     siteName === '' ||
     urlFile === '' ||
     urlCrawled === ''
@@ -260,8 +267,11 @@ const onScanningCompleted = () => {
   if (validArgs) {
     // Initialize the master JSON which will contain a summary of counts,
     // and the mapping of sitepage url -> result file JSON.
+    scanTags = runOnlyTags();
+    console.log(`Scanning at WCAG level ${scanLevel.toUpperCase()} with tags: ${scanTags.join(', ')}`);
     masterObj = {
       urlScanned: urlCrawled,
+      level: scanLevel,
       totalViolations: 0,
       scannedPages: [],
       topViolations: {

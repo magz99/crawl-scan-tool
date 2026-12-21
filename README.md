@@ -45,8 +45,8 @@ Endpoints:
 | `GET /api/singleSiteAllScans` | `siteName` | `{ siteFolders: [{ prefix: "2026-12-10T04-44-37.332Z" }] }` |
 | `GET /api/scannedSingleSiteMappingS3` | `siteName`, `folderName` | that scan's `results.json` |
 | `GET /api/singleSiteSingleScan` | `siteName`, `folderName`, `scanFile` | that page's `scan_N.json` |
-| `POST /api/scans` | `{ siteName, url }` | `202` with the job; `409` if a scan is already running |
-| `GET /api/scans/:jobId` | none | `{ jobId, status: running\|done\|failed, siteName, url, scanFolder?, error?, startedAt, finishedAt? }` |
+| `POST /api/scans` | `{ siteName, url, level? }` (`level` is `a`, `aa` or `aaa`; default `aa`) | `202` with the job; `409` if a scan is already running |
+| `GET /api/scans/:jobId` | none | `{ jobId, status: running\|done\|failed, siteName, url, level, scanFolder?, error?, startedAt, finishedAt? }` |
 
 How the server treats scans:
 
@@ -55,14 +55,15 @@ How the server treats scans:
 - Only one scan runs at a time. Job status is held in memory, so it is lost when the server restarts. The scan results on disk are kept.
 - The `url` must use a dotted domain name. The crawler's `allow_domains` check doesn't match `localhost` or IP addresses.
 
-Run the tests with `(cd server && npm test)`.
+Run the tests with `(cd server && npm test)`, `(cd app-scanner && npm test)` and `venv/bin/python -m pytest app-crawler/tests`.
 
 ## Running the Crawling and Scanning workflow
 
-- run: `python3 app-crawler/main.py -fp <your file prefix> -url <url to crawl>`
+- run: `python3 app-crawler/main.py -fp <your file prefix> -url <url to crawl> [-level a|aa|aaa]`
 - Example: `python3 app-crawler/main.py -fp magz-a11y -url https://www.magzb.ca`
 - the File prefix is simply the name of the folder/files (without the extension) for your crawl
 - url should be formatted to include the protocol: `https://`
+- `-level` (default `aa`) chooses which axe rules run: the WCAG success criteria up to that level, across WCAG 2.0, 2.1 and 2.2, plus axe's best-practice rules. `aa` runs the A and AA rules. Each scan's `results.json` records its `level`. Scans made before this option worked ran every rule axe enables by default, which leaves out AAA rules and WCAG 2.2's `target-size`.
 
 1. The scrapy crawling will happen on the url to collect all the webpages containing the same path
 2. A text file containing a list of valid urls will be generated

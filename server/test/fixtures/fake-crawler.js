@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const arg = (flag) => process.argv[process.argv.indexOf(flag) + 1];
+const arg = (flag) => (process.argv.includes(flag) ? process.argv[process.argv.indexOf(flag) + 1] : null);
 const siteName = arg('-fp');
 const url = arg('-url');
 const scansDir = process.env.SCANS_DIR;
@@ -26,5 +26,5 @@ if (url.endsWith('/fail')) {
   const folder = new Date().toISOString().replace(/:/g, '-');
   const dir = path.join(scansDir, siteName, folder);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'results.json'), JSON.stringify({ urlScanned: url }));
+  fs.writeFileSync(path.join(dir, 'results.json'), JSON.stringify({ urlScanned: url, level: arg('-level') }));
 }
