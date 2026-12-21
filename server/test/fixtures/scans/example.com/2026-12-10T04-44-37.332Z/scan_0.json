@@ -1,0 +1,1 @@
+{"url":"https://example.com/","timestamp":"2026-12-10T04:44:40.000Z","violations":[{"id":"color-contrast","impact":"serious","nodes":[{"html":"<a>","target":["a"]},{"html":"<p>","target":["p"]}]}],"passes":[],"incomplete":[],"inapplicable":[]}

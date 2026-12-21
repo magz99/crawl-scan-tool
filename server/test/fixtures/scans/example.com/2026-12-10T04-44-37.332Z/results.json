@@ -1,0 +1,1 @@
+{"urlScanned":"https://example.com","totalViolations":2,"scannedPages":[{"url":"https://example.com/","filename":"scan_0.json"}],"topViolations":{"critical":0,"serious":2,"moderate":0,"minor":0}}
