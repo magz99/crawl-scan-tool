@@ -8,3 +8,4 @@ venv/
 **/*.pyc
 app-scanner/scripts/aws-s3.sh
 /crawls
+/server/node_modules
