@@ -3,13 +3,9 @@ const axeCore = require('axe-core');
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
-const shell = require('shelljs');
 
 // Folder this script lives in (app-scanner)
 const PROJECT_PATH = __dirname;
-// Where the crawler writes its url lists. Matches CRAWLS_DIR in app-crawler/main.py.
-const CRAWLS_PATH =
-  process.env.CRAWLS_DIR || path.resolve(PROJECT_PATH, '..', 'crawls');
 
 let siteName = '';
 let urlFile = '';
@@ -200,23 +196,11 @@ const launchScanner = async () => {
   }
 };
 
-// Function called when the scanning is completed and the master file
-// has been created.
-// Do any post-scanning stuff here.
+// Called once the master results.json has been written.
 const onScanningCompleted = () => {
-  // Upload to S3 if the (gitignored) upload script is present.
-  const uploadScript = path.join(PROJECT_PATH, 'scripts', 'aws-s3.sh');
-  if (!fs.existsSync(uploadScript)) {
-    console.log(
-      `Skipping S3 upload: ${uploadScript} not found. Results are in ${resultFolderPath}${resultFolder}/`
-    );
-    return;
-  }
-  const scriptCmd = `"${uploadScript}" "${resultFolderPath}" "${resultFolder}" "${siteName}"`;
-  shell.exec(scriptCmd);
+  console.log(`Scan complete. Results are in ${resultFolderPath}${resultFolder}/`);
 };
 
-let testFeat = false;
 // Get the command-line arguments
 (() => {
   let validArgs = true;
@@ -230,18 +214,6 @@ let testFeat = false;
 
     try {
       switch (val) {
-        case '-masterOnly':
-          testFeat = true;
-          siteName = 'magz-test';
-          resultFolderPath = `${PROJECT_PATH}/scans/magz-test/`;
-          resultFolder = '2020-08-02T18-30-20.460Z';
-          urlCrawled = 'https://www.magzb.ca';
-          urlFile = path.join(
-            CRAWLS_PATH,
-            'magz-test',
-            'magz-test_2020-08-02T01-19-56.619916.txt'
-          );
-          break;
         case '-urlCrawled':
           urlCrawled = getValue();
           break;
@@ -286,35 +258,31 @@ let testFeat = false;
     validArgs = false;
   }
   if (validArgs) {
-    if (testFeat) {
-      onScanningCompleted();
-    } else {
-      // Initialize the master JSON which will contain a summary of counts,
-      // and the mapping of sitepage url -> result file JSON.
-      masterObj = {
-        urlScanned: urlCrawled,
-        totalViolations: 0,
-        scannedPages: [],
-        topViolations: {
-          critical: 0,
-          serious: 0,
-          moderate: 0,
-          minor: 0,
-        },
-      };
-      // create a folder that is timestamped
-      const tstamp = new Date().toISOString().replace(/:/g, '-');
-      resultFolder = tstamp;
-      fs.promises
-        .mkdir(resultFolderPath + tstamp, { recursive: true })
-        .then(async () => {
-          // resultFolderPath = resultFolder; // + tstamp + '/';
-          launchScanner();
-        })
-        .catch((err) => {
-          throw err;
-        });
-    }
+    // Initialize the master JSON which will contain a summary of counts,
+    // and the mapping of sitepage url -> result file JSON.
+    masterObj = {
+      urlScanned: urlCrawled,
+      totalViolations: 0,
+      scannedPages: [],
+      topViolations: {
+        critical: 0,
+        serious: 0,
+        moderate: 0,
+        minor: 0,
+      },
+    };
+    // create a folder that is timestamped
+    const tstamp = new Date().toISOString().replace(/:/g, '-');
+    resultFolder = tstamp;
+    fs.promises
+      .mkdir(resultFolderPath + tstamp, { recursive: true })
+      .then(async () => {
+        // resultFolderPath = resultFolder; // + tstamp + '/';
+        launchScanner();
+      })
+      .catch((err) => {
+        throw err;
+      });
   } else {
     console.log(appArgumentsDesc);
   }

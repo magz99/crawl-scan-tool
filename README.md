@@ -13,11 +13,11 @@ Optional environment variables:
 - `CRAWLS_DIR`: where crawl url lists are written (default: `./crawls`)
 - `SCANNER_HEADLESS=true`: run the scanner without opening a visible Chrome window
 
-Scan results are written to `app-scanner/scans/<file prefix>/<timestamp>/`. The S3 upload step runs only if `app-scanner/scripts/aws-s3.sh` exists (it is gitignored); otherwise it is skipped.
+Scan results are written to `app-scanner/scans/<file prefix>/<timestamp>/`.
 
 ## Local API server (for the axe-scan frontend)
 
-`server/` is a small Node server that the frontend can use in place of the old AWS Lambdas. It reads results from `app-scanner/scans/` and starts new crawls.
+`server/` is a small Node server that the frontend uses as its API. It reads results from `app-scanner/scans/` and starts new crawls.
 
 ```bash
 (cd server && npm install && npm start)   # http://127.0.0.1:3000
@@ -72,4 +72,3 @@ Run the tests with `(cd server && npm test)`.
    a) a sum of total violations
    b) a count of violation types
    c) a mapping of urls to their respective JSON result file
-6. The AWS s3 script is then execute to upload these results to the cloud
